@@ -1,0 +1,75 @@
+import { type Field, parsePattern } from './parser';
+import { renderTokens } from './render';
+
+export interface FormatDurationOptions {
+  padWithZeros?: boolean;
+}
+
+const MS_PER_DAY = 86_400_000;
+const MS_PER_HOUR = 3_600_000;
+const MS_PER_MINUTE = 60_000;
+const MS_PER_SECOND = 1_000;
+
+/** Fields supported by formatDuration (d and below). y and M silently return 0. */
+const DURATION_UNITS: { field: Field; divisor: number }[] = [
+  { field: 'd', divisor: MS_PER_DAY },
+  { field: 'H', divisor: MS_PER_HOUR },
+  { field: 'm', divisor: MS_PER_MINUTE },
+  { field: 's', divisor: MS_PER_SECOND },
+  { field: 'S', divisor: 1 },
+];
+
+/**
+ * Format a duration given in milliseconds using a pattern string.
+ *
+ * Supported tokens: d (days), H (hours), m (minutes), s (seconds), S (milliseconds).
+ * y and M are accepted but always produce 0 (use `formatPeriod` for calendar-aware formatting).
+ *
+ * @param durationMillis - Duration in milliseconds (must be >= 0)
+ * @param format - Pattern string (e.g. `"d'd' HH'h' mm'm' ss's'"`)
+ * @param options - Optional settings
+ * @param options.padWithZeros - Whether to zero-pad fields to their token length (default: true)
+ * @throws {RangeError} If durationMillis is negative
+ */
+export function formatDuration(
+  durationMillis: number,
+  format: string,
+  options?: FormatDurationOptions,
+): string {
+  if (!Number.isFinite(durationMillis) || durationMillis < 0) {
+    throw new RangeError('durationMillis must be a finite number >= 0');
+  }
+
+  const padWithZeros = options?.padWithZeros ?? true;
+  const tokens = parsePattern(format);
+
+  // Determine which fields are present in the pattern
+  const presentFields = new Set<Field>();
+  for (const token of tokens) {
+    if (token.type === 'field') {
+      presentFields.add(token.field);
+    }
+  }
+
+  // Break down milliseconds into components.
+  // Only fields present in the pattern consume from the remainder;
+  // absent fields roll their value into the next smaller unit.
+  const values = new Map<Field, number>();
+  let remaining = Math.floor(durationMillis);
+
+  // y and M always 0 for formatDuration
+  values.set('y', 0);
+  values.set('M', 0);
+
+  for (const { field, divisor } of DURATION_UNITS) {
+    if (presentFields.has(field)) {
+      const val = Math.floor(remaining / divisor);
+      remaining -= val * divisor;
+      values.set(field, val);
+    } else {
+      values.set(field, 0);
+    }
+  }
+
+  return renderTokens(tokens, values, padWithZeros);
+}
