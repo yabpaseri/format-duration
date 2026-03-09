@@ -137,4 +137,149 @@ describe('formatDuration', () => {
   it('handles empty format', () => {
     expect(formatDuration(1_000, '')).toBe('');
   });
+
+  // --- Optional blocks ---
+
+  it('optional block: omits zero-valued field', () => {
+    // 1h 1m 1s, d=0 → optional block omits d
+    expect(formatDuration(3_661_000, "[d'd ']HH:mm:ss")).toBe('01:01:01');
+  });
+
+  it('optional block: shows non-zero field', () => {
+    // 1d 1h 1m 1s
+    expect(formatDuration(90_061_000, "[d'd ']HH:mm:ss")).toBe('1d 01:01:01');
+  });
+
+  it('optional block: multiple blocks', () => {
+    // 1m 1s
+    expect(formatDuration(61_000, "[d'd '][H'h '][m'm '][s's']")).toBe('1m 1s');
+  });
+
+  it('optional block: all zero produces empty', () => {
+    expect(formatDuration(0, "[d'd '][H'h '][m'm '][s's']")).toBe('');
+  });
+
+  it('optional block: Apache example d + [H,m] + s', () => {
+    // d'd'[H'h'm'm']s's'
+    // 1 day
+    expect(formatDuration(86_400_000, "d'd'[H'h'm'm']s's'")).toBe('1d0s');
+    // 1 hour
+    expect(formatDuration(3_600_000, "d'd'[H'h'm'm']s's'")).toBe('0d1h0s');
+    // 1 minute
+    expect(formatDuration(60_000, "d'd'[H'h'm'm']s's'")).toBe('0d1m0s');
+    // zero
+    expect(formatDuration(0, "d'd'[H'h'm'm']s's'")).toBe('0d0s');
+  });
+
+  it('optional block: Apache example [d,H,m] + s', () => {
+    // [d'd'H'h'm'm']s's'
+    // 1 day
+    expect(formatDuration(86_400_000, "[d'd'H'h'm'm']s's'")).toBe('1d0s');
+    // 1 hour
+    expect(formatDuration(3_600_000, "[d'd'H'h'm'm']s's'")).toBe('1h0s');
+    // 1 minute
+    expect(formatDuration(60_000, "[d'd'H'h'm'm']s's'")).toBe('1m0s');
+    // zero
+    expect(formatDuration(0, "[d'd'H'h'm'm']s's'")).toBe('0s');
+  });
+
+  it('optional block: all fields optional', () => {
+    // [d'd'H'h'm'm's's']
+    // 1 day
+    expect(formatDuration(86_400_000, "[d'd'H'h'm'm's's']")).toBe('1d');
+    // 1 hour
+    expect(formatDuration(3_600_000, "[d'd'H'h'm'm's's']")).toBe('1h');
+    // 1 minute
+    expect(formatDuration(60_000, "[d'd'H'h'm'm's's']")).toBe('1m');
+    // zero
+    expect(formatDuration(0, "[d'd'H'h'm'm's's']")).toBe('');
+  });
+
+  it('optional block: leading literal with non-zero field', () => {
+    // ['{'d'}'] → shows {1} when d=1
+    expect(formatDuration(86_400_000, "['{'d'}']HH':'mm")).toBe('{1}00:00');
+    // d=0 → no braces
+    expect(formatDuration(3_600_000, "['{'d'}']HH':'mm")).toBe('01:00');
+  });
+
+  // --- trimLeadingZeros ---
+
+  it('trim leading: removes leading zero fields', () => {
+    // H=0, m=5, s=30
+    expect(
+      formatDuration(330_000, 'HH:mm:ss', {
+        trimLeadingZeros: true,
+      }),
+    ).toBe('05:30');
+  });
+
+  it('trim leading: removes multiple leading zeros', () => {
+    // d=0, H=0, m=0, s=5
+    expect(
+      formatDuration(5_000, "d'd 'HH'h 'mm'm 'ss's'", {
+        trimLeadingZeros: true,
+      }),
+    ).toBe('05s');
+  });
+
+  it('trim leading: no effect when first field is non-zero', () => {
+    expect(
+      formatDuration(90_061_000, 'HH:mm:ss', {
+        trimLeadingZeros: true,
+      }),
+    ).toBe('25:01:01');
+  });
+
+  it('trim leading: all zeros produces empty', () => {
+    expect(formatDuration(0, 'HH:mm:ss', { trimLeadingZeros: true })).toBe('');
+  });
+
+  // --- trimTrailingZeros ---
+
+  it('trim trailing: removes trailing zero fields', () => {
+    // H=1, m=0, s=0
+    expect(
+      formatDuration(3_600_000, 'HH:mm:ss', {
+        trimTrailingZeros: true,
+      }),
+    ).toBe('01');
+  });
+
+  it('trim trailing: removes with separators', () => {
+    // H=1, m=30, s=0
+    expect(
+      formatDuration(5_400_000, 'HH:mm:ss', {
+        trimTrailingZeros: true,
+      }),
+    ).toBe('01:30');
+  });
+
+  it('trim trailing: no effect when last field is non-zero', () => {
+    expect(
+      formatDuration(3_661_000, 'HH:mm:ss', {
+        trimTrailingZeros: true,
+      }),
+    ).toBe('01:01:01');
+  });
+
+  // --- Both trim ---
+
+  it('trim both leading and trailing', () => {
+    // d=0, H=0, m=5, s=0 → only m remains
+    expect(
+      formatDuration(300_000, 'dd:HH:mm:ss', {
+        trimLeadingZeros: true,
+        trimTrailingZeros: true,
+      }),
+    ).toBe('05');
+  });
+
+  it('trim both: all zeros produces empty', () => {
+    expect(
+      formatDuration(0, 'HH:mm:ss', {
+        trimLeadingZeros: true,
+        trimTrailingZeros: true,
+      }),
+    ).toBe('');
+  });
 });

@@ -1,5 +1,5 @@
 import { type Field, parsePattern } from './parser';
-import { renderTokens } from './render';
+import { collectFields, renderTokens } from './render';
 import {
   type DateComponents,
   daysInMonth,
@@ -9,6 +9,8 @@ import {
 
 export interface FormatPeriodOptions {
   padWithZeros?: boolean;
+  trimLeadingZeros?: boolean;
+  trimTrailingZeros?: boolean;
   timezone?: string;
 }
 
@@ -24,6 +26,8 @@ export interface FormatPeriodOptions {
  * @param format - Pattern string (e.g. `"y'年'M'ヶ月'd'日'"`)
  * @param options - Optional settings
  * @param options.padWithZeros - Whether to zero-pad fields (default: true)
+ * @param options.trimLeadingZeros - Whether to trim leading zero-valued fields and adjacent literals (default: false)
+ * @param options.trimTrailingZeros - Whether to trim trailing zero-valued fields and adjacent literals (default: false)
  * @param options.timezone - IANA timezone string (e.g. "Asia/Tokyo"). Defaults to local timezone.
  * @throws {RangeError} If start is after end
  */
@@ -49,13 +53,8 @@ export function formatPeriod(
   const padWithZeros = options?.padWithZeros ?? true;
   const tokens = parsePattern(format);
 
-  // Determine which fields are present in the pattern
-  const presentFields = new Set<Field>();
-  for (const token of tokens) {
-    if (token.type === 'field') {
-      presentFields.add(token.field);
-    }
-  }
+  // Determine which fields are present in the pattern (including inside optional blocks)
+  const presentFields = collectFields(tokens);
 
   // Get date components in the appropriate timezone
   const tz = options?.timezone;
@@ -68,7 +67,11 @@ export function formatPeriod(
   // Collapse absent fields into smaller units
   const values = collapseFields(diff, presentFields, s);
 
-  return renderTokens(tokens, values, padWithZeros);
+  return renderTokens(tokens, values, {
+    padWithZeros,
+    trimLeadingZeros: options?.trimLeadingZeros,
+    trimTrailingZeros: options?.trimTrailingZeros,
+  });
 }
 
 interface Diff {

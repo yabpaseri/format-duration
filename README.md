@@ -40,11 +40,13 @@ formatDuration(5_000, 'ss', { padWithZeros: false });
 
 **Parameters:**
 
-| Name                   | Type      | Description                       |
-| ---------------------- | --------- | --------------------------------- |
-| `durationMillis`       | `number`  | Milliseconds (>= 0)               |
-| `format`               | `string`  | Pattern string                    |
-| `options.padWithZeros` | `boolean` | Zero-pad fields (default: `true`) |
+| Name                        | Type      | Description                                  |
+| --------------------------- | --------- | -------------------------------------------- |
+| `durationMillis`            | `number`  | Milliseconds (>= 0)                          |
+| `format`                    | `string`  | Pattern string                               |
+| `options.padWithZeros`      | `boolean` | Zero-pad fields (default: `true`)            |
+| `options.trimLeadingZeros`  | `boolean` | Trim leading zero fields (default: `false`)  |
+| `options.trimTrailingZeros` | `boolean` | Trim trailing zero fields (default: `false`) |
 
 **Supported tokens:** `d` (days), `H` (hours), `m` (minutes), `s` (seconds), `S` (milliseconds)
 
@@ -79,13 +81,15 @@ formatPeriod(start, end, "M'm 'd'd'", { timezone: 'UTC' });
 
 **Parameters:**
 
-| Name                   | Type             | Description                                                     |
-| ---------------------- | ---------------- | --------------------------------------------------------------- |
-| `start`                | `number \| Date` | Start date                                                      |
-| `end`                  | `number \| Date` | End date (must be >= start)                                     |
-| `format`               | `string`         | Pattern string                                                  |
-| `options.padWithZeros` | `boolean`        | Zero-pad fields (default: `true`)                               |
-| `options.timezone`     | `string`         | IANA timezone (e.g. `'Asia/Tokyo'`). Defaults to local timezone |
+| Name                        | Type             | Description                                                     |
+| --------------------------- | ---------------- | --------------------------------------------------------------- |
+| `start`                     | `number \| Date` | Start date                                                      |
+| `end`                       | `number \| Date` | End date (must be >= start)                                     |
+| `format`                    | `string`         | Pattern string                                                  |
+| `options.padWithZeros`      | `boolean`        | Zero-pad fields (default: `true`)                               |
+| `options.trimLeadingZeros`  | `boolean`        | Trim leading zero fields (default: `false`)                     |
+| `options.trimTrailingZeros` | `boolean`        | Trim trailing zero fields (default: `false`)                    |
+| `options.timezone`          | `string`         | IANA timezone (e.g. `'Asia/Tokyo'`). Defaults to local timezone |
 
 **Supported tokens:** `y` (years), `M` (months), `d` (days), `H` (hours), `m` (minutes), `s` (seconds), `S` (milliseconds)
 
@@ -93,12 +97,43 @@ formatPeriod(start, end, "M'm 'd'd'", { timezone: 'UTC' });
 
 ## Pattern Syntax
 
-| Syntax                       | Description                                 | Example             |
-| ---------------------------- | ------------------------------------------- | ------------------- |
-| `d`, `H`, `m`, `s`, `S` etc. | Field token. Outputs the value as-is        | `d` → `1`           |
-| `dd`, `HH`, `mm` etc.        | Repetition sets minimum width (zero-padded) | `HH` → `01`         |
-| `'text'`                     | Literal text                                | `'hours'` → `hours` |
-| `''`                         | Literal single quote                        | `''` → `'`          |
+| Syntax                       | Description                                                           | Example                 |
+| ---------------------------- | --------------------------------------------------------------------- | ----------------------- |
+| `d`, `H`, `m`, `s`, `S` etc. | Field token. Outputs the value as-is                                  | `d` → `1`               |
+| `dd`, `HH`, `mm` etc.        | Repetition sets minimum width (zero-padded)                           | `HH` → `01`             |
+| `'text'`                     | Literal text                                                          | `'hours'` → `hours`     |
+| `''`                         | Literal single quote                                                  | `''` → `'`              |
+| `[...]`                      | Optional block — omitted when all fields inside are zero (no nesting) | `[d'd ']` → `1d ` or `` |
+
+> Invalid patterns (unclosed `'`, unclosed `[`, unmatched `]`, nested `[`) throw a `SyntaxError`.
+
+### Optional Blocks
+
+Tokens inside `[...]` are only printed when at least one field in the block has a non-zero value. Literals follow the adjacent field: leading literals print if the next field is non-zero; other literals print if the preceding field is non-zero.
+
+```ts
+// All fields optional: only non-zero fields are shown
+formatDuration(3_600_000, "[d'd'H'h'm'm's's']");
+// => '1h'
+
+// Mixed: d is optional, H:m:s are always shown
+formatDuration(3_661_000, "[d'd ']HH:mm:ss");
+// => '01:01:01'
+formatDuration(90_061_000, "[d'd ']HH:mm:ss");
+// => '1d 01:01:01'
+```
+
+### Trim Options
+
+For separator-based formats like `HH:mm:ss`, use `trimLeadingZeros` / `trimTrailingZeros` to trim zero-valued fields from the edges.
+
+```ts
+formatDuration(330_000, 'HH:mm:ss', { trimLeadingZeros: true });
+// => '05:30'  (H=0 removed)
+
+formatDuration(3_600_000, 'HH:mm:ss', { trimTrailingZeros: true });
+// => '01'  (m=0, s=0 removed)
+```
 
 ## License
 

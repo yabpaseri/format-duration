@@ -92,10 +92,8 @@ describe('parsePattern', () => {
     expect(parsePattern('')).toEqual<Token[]>([]);
   });
 
-  it('handles unclosed quote (treats rest as literal)', () => {
-    expect(parsePattern("'unclosed")).toEqual<Token[]>([
-      { type: 'literal', value: 'unclosed' },
-    ]);
+  it('throws on unclosed quote', () => {
+    expect(() => parsePattern("'unclosed")).toThrow(SyntaxError);
   });
 
   it('handles empty quoted text', () => {
@@ -114,6 +112,74 @@ describe('parsePattern', () => {
       { type: 'literal', value: '時間' },
       { type: 'field', field: 'm', length: 2 },
       { type: 'literal', value: '分' },
+    ]);
+  });
+
+  // --- Optional blocks ---
+
+  it('parses a basic optional block', () => {
+    expect(parsePattern('[d]HH:mm')).toEqual<Token[]>([
+      {
+        type: 'optional',
+        tokens: [{ type: 'field', field: 'd', length: 1 }],
+      },
+      { type: 'field', field: 'H', length: 2 },
+      { type: 'literal', value: ':' },
+      { type: 'field', field: 'm', length: 2 },
+    ]);
+  });
+
+  it('parses optional block with fields and literals', () => {
+    expect(parsePattern("[d'd ']HH:mm")).toEqual<Token[]>([
+      {
+        type: 'optional',
+        tokens: [
+          { type: 'field', field: 'd', length: 1 },
+          { type: 'literal', value: 'd ' },
+        ],
+      },
+      { type: 'field', field: 'H', length: 2 },
+      { type: 'literal', value: ':' },
+      { type: 'field', field: 'm', length: 2 },
+    ]);
+  });
+
+  it('parses multiple optional blocks', () => {
+    expect(parsePattern("[d'd '][H'h ']mm'm'")).toEqual<Token[]>([
+      {
+        type: 'optional',
+        tokens: [
+          { type: 'field', field: 'd', length: 1 },
+          { type: 'literal', value: 'd ' },
+        ],
+      },
+      {
+        type: 'optional',
+        tokens: [
+          { type: 'field', field: 'H', length: 1 },
+          { type: 'literal', value: 'h ' },
+        ],
+      },
+      { type: 'field', field: 'm', length: 2 },
+      { type: 'literal', value: 'm' },
+    ]);
+  });
+
+  it('throws on nested optional blocks', () => {
+    expect(() => parsePattern('[d[H]]')).toThrow(SyntaxError);
+  });
+
+  it('throws on ] without matching [', () => {
+    expect(() => parsePattern('d]')).toThrow(SyntaxError);
+  });
+
+  it('throws on unclosed [', () => {
+    expect(() => parsePattern('[d')).toThrow(SyntaxError);
+  });
+
+  it('parses empty optional block (ignored)', () => {
+    expect(parsePattern('[]HH')).toEqual<Token[]>([
+      { type: 'field', field: 'H', length: 2 },
     ]);
   });
 });

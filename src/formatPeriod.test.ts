@@ -228,4 +228,82 @@ describe('formatPeriod', () => {
       }),
     ).toBe('0M 29d');
   });
+
+  // --- Optional blocks ---
+
+  it('optional block: omits zero year', () => {
+    // 0y 5M 10d → year omitted
+    expect(
+      formatPeriod(utc(2020, 1, 1), utc(2020, 6, 11), "[y'年']M'ヶ月'd'日'", {
+        timezone: 'UTC',
+      }),
+    ).toBe('5ヶ月10日');
+  });
+
+  it('optional block: shows non-zero year', () => {
+    expect(
+      formatPeriod(utc(2020, 1, 1), utc(2021, 6, 11), "[y'年']M'ヶ月'd'日'", {
+        timezone: 'UTC',
+      }),
+    ).toBe('1年5ヶ月10日');
+  });
+
+  it('optional block: all fields optional', () => {
+    expect(
+      formatPeriod(utc(2020, 1, 1), utc(2020, 1, 1), "[y'年'M'ヶ月'd'日']", {
+        timezone: 'UTC',
+      }),
+    ).toBe('');
+  });
+
+  // --- trimLeadingZeros ---
+
+  it('trim leading: removes leading zero fields', () => {
+    // 0y 0M 5d → trim y and M
+    expect(
+      formatPeriod(utc(2020, 1, 1), utc(2020, 1, 6), "yy'y 'MM'M 'dd'd'", {
+        timezone: 'UTC',
+        trimLeadingZeros: true,
+      }),
+    ).toBe('05d');
+  });
+
+  // --- trimTrailingZeros ---
+
+  it('trim trailing: removes trailing zero fields', () => {
+    // 1h 0m 0s → trim m,s
+    expect(
+      formatPeriod(
+        utc(2020, 1, 1, 0, 0, 0),
+        utc(2020, 1, 1, 1, 0, 0),
+        'HH:mm:ss',
+        { timezone: 'UTC', trimTrailingZeros: true },
+      ),
+    ).toBe('01');
+  });
+
+  it('trim trailing: keeps non-zero trailing fields', () => {
+    // 1h 30m 0s → trim s only
+    expect(
+      formatPeriod(
+        utc(2020, 1, 1, 0, 0, 0),
+        utc(2020, 1, 1, 1, 30, 0),
+        'HH:mm:ss',
+        { timezone: 'UTC', trimTrailingZeros: true },
+      ),
+    ).toBe('01:30');
+  });
+
+  // --- Both trim ---
+
+  it('trim both: trims both ends', () => {
+    // 0y 3M 0d → trim y (leading) and d (trailing)
+    expect(
+      formatPeriod(utc(2020, 1, 1), utc(2020, 4, 1), 'yy:MM:dd', {
+        timezone: 'UTC',
+        trimLeadingZeros: true,
+        trimTrailingZeros: true,
+      }),
+    ).toBe('03');
+  });
 });

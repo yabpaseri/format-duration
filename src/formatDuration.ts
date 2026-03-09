@@ -1,8 +1,10 @@
 import { type Field, parsePattern } from './parser';
-import { renderTokens } from './render';
+import { collectFields, renderTokens } from './render';
 
 export interface FormatDurationOptions {
   padWithZeros?: boolean;
+  trimLeadingZeros?: boolean;
+  trimTrailingZeros?: boolean;
 }
 
 const MS_PER_DAY = 86_400_000;
@@ -29,6 +31,8 @@ const DURATION_UNITS: { field: Field; divisor: number }[] = [
  * @param format - Pattern string (e.g. `"d'd' HH'h' mm'm' ss's'"`)
  * @param options - Optional settings
  * @param options.padWithZeros - Whether to zero-pad fields to their token length (default: true)
+ * @param options.trimLeadingZeros - Whether to trim leading zero-valued fields and adjacent literals (default: false)
+ * @param options.trimTrailingZeros - Whether to trim trailing zero-valued fields and adjacent literals (default: false)
  * @throws {RangeError} If durationMillis is negative
  */
 export function formatDuration(
@@ -43,13 +47,8 @@ export function formatDuration(
   const padWithZeros = options?.padWithZeros ?? true;
   const tokens = parsePattern(format);
 
-  // Determine which fields are present in the pattern
-  const presentFields = new Set<Field>();
-  for (const token of tokens) {
-    if (token.type === 'field') {
-      presentFields.add(token.field);
-    }
-  }
+  // Determine which fields are present in the pattern (including inside optional blocks)
+  const presentFields = collectFields(tokens);
 
   // Break down milliseconds into components.
   // Only fields present in the pattern consume from the remainder;
@@ -71,5 +70,9 @@ export function formatDuration(
     }
   }
 
-  return renderTokens(tokens, values, padWithZeros);
+  return renderTokens(tokens, values, {
+    padWithZeros,
+    trimLeadingZeros: options?.trimLeadingZeros,
+    trimTrailingZeros: options?.trimTrailingZeros,
+  });
 }
