@@ -74,6 +74,68 @@ export function formatPeriod(
   });
 }
 
+export interface FormatPeriodISOOptions {
+  timezone?: string;
+}
+
+/**
+ * Format the period between two dates as an ISO 8601 duration string.
+ *
+ * Output uses the full range: `PnYnMnDTnHnMn.nnnS`.
+ * Zero elements are omitted. A zero period returns `"PT0S"`.
+ * Fractional seconds have trailing zeros trimmed.
+ *
+ * @param start - Start date (Date object or milliseconds since epoch)
+ * @param end - End date (Date object or milliseconds since epoch)
+ * @param options - Optional settings
+ * @param options.timezone - IANA timezone string (e.g. "Asia/Tokyo"). Defaults to local timezone.
+ * @returns ISO 8601 duration string
+ * @throws {RangeError} If start is after end or dates are invalid
+ */
+export function formatPeriodISO(
+  start: number | Date,
+  end: number | Date,
+  options?: FormatPeriodISOOptions,
+): string {
+  const startDate = start instanceof Date ? start : new Date(start);
+  const endDate = end instanceof Date ? end : new Date(end);
+
+  if (
+    !Number.isFinite(startDate.getTime()) ||
+    !Number.isFinite(endDate.getTime())
+  ) {
+    throw new RangeError('start and end must be valid dates');
+  }
+  if (startDate.getTime() > endDate.getTime()) {
+    throw new RangeError('start must not be after end');
+  }
+
+  const tz = options?.timezone;
+  const s = tz ? getTzComponents(startDate, tz) : getLocalComponents(startDate);
+  const e = tz ? getTzComponents(endDate, tz) : getLocalComponents(endDate);
+
+  const diff = calculateDiff(s, e);
+
+  let datePart = '';
+  if (diff.years > 0) datePart += `${diff.years}Y`;
+  if (diff.months > 0) datePart += `${diff.months}M`;
+  if (diff.days > 0) datePart += `${diff.days}D`;
+
+  let timePart = '';
+  if (diff.hours > 0) timePart += `${diff.hours}H`;
+  if (diff.minutes > 0) timePart += `${diff.minutes}M`;
+  if (diff.milliseconds > 0) {
+    const frac = String(diff.milliseconds).padStart(3, '0').replace(/0+$/, '');
+    timePart += `${diff.seconds}.${frac}S`;
+  } else if (diff.seconds > 0) {
+    timePart += `${diff.seconds}S`;
+  }
+
+  if (datePart === '' && timePart === '') return 'PT0S';
+
+  return `P${datePart}${timePart.length > 0 ? 'T' : ''}${timePart}`;
+}
+
 interface Diff {
   years: number;
   months: number;

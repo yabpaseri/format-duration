@@ -62,6 +62,25 @@ formatDuration(2 * 86_400_000, 'HH:mm:ss');
 
 ---
 
+### `formatDurationISO(durationMillis)`
+
+Format a duration in milliseconds as an ISO 8601 duration string (`PnDTnHnMn.nnnS`).
+
+```ts
+import { formatDurationISO } from '@yabpaseri/format-duration';
+
+formatDurationISO(90_061_001);
+// => 'P1DT1H1M1.001S'
+
+formatDurationISO(3_600_000);
+// => 'PT1H'
+
+formatDurationISO(0);
+// => 'PT0S'
+```
+
+---
+
 ### `formatPeriod(start, end, format, options?)`
 
 Format the difference between two dates using a pattern string, with calendar-accurate year and month calculation.
@@ -92,6 +111,28 @@ formatPeriod(start, end, "M'm 'd'd'", { timezone: 'UTC' });
 | `options.timezone`          | `string`         | IANA timezone (e.g. `'Asia/Tokyo'`). Defaults to local timezone |
 
 **Supported tokens:** `y` (years), `M` (months), `d` (days), `H` (hours), `m` (minutes), `s` (seconds), `S` (milliseconds)
+
+---
+
+### `formatPeriodISO(start, end, options?)`
+
+Format the period between two dates as an ISO 8601 duration string (`PnYnMnDTnHnMn.nnnS`).
+
+```ts
+import { formatPeriodISO } from '@yabpaseri/format-duration';
+
+formatPeriodISO(new Date('2020-01-15'), new Date('2021-03-20'), {
+  timezone: 'UTC',
+});
+// => 'P1Y2M5D'
+
+formatPeriodISO(
+  new Date('2020-01-01T10:00:00Z'),
+  new Date('2020-01-01T12:30:45.5Z'),
+  { timezone: 'UTC' },
+);
+// => 'PT2H30M45.5S'
+```
 
 ---
 

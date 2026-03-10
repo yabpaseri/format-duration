@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPeriod } from './formatPeriod';
+import { formatPeriod, formatPeriodISO } from './formatPeriod';
 
 // Helper: create UTC dates to avoid local TZ affecting tests
 const utc = (y: number, M: number, d: number, H = 0, m = 0, s = 0, ms = 0) =>
@@ -305,5 +305,90 @@ describe('formatPeriod', () => {
         trimTrailingZeros: true,
       }),
     ).toBe('03');
+  });
+});
+
+describe('formatPeriodISO', () => {
+  it('formats zero period as PT0S', () => {
+    expect(
+      formatPeriodISO(utc(2020, 1, 1), utc(2020, 1, 1), { timezone: 'UTC' }),
+    ).toBe('PT0S');
+  });
+
+  it('formats years only', () => {
+    expect(
+      formatPeriodISO(utc(2020, 1, 1), utc(2023, 1, 1), { timezone: 'UTC' }),
+    ).toBe('P3Y');
+  });
+
+  it('formats months only', () => {
+    expect(
+      formatPeriodISO(utc(2020, 1, 1), utc(2020, 6, 1), { timezone: 'UTC' }),
+    ).toBe('P5M');
+  });
+
+  it('formats days only', () => {
+    expect(
+      formatPeriodISO(utc(2020, 1, 1), utc(2020, 1, 16), { timezone: 'UTC' }),
+    ).toBe('P15D');
+  });
+
+  it('formats hours only', () => {
+    expect(
+      formatPeriodISO(utc(2020, 1, 1, 0), utc(2020, 1, 1, 5), {
+        timezone: 'UTC',
+      }),
+    ).toBe('PT5H');
+  });
+
+  it('formats full period', () => {
+    expect(
+      formatPeriodISO(
+        utc(2020, 1, 15, 10, 30, 0),
+        utc(2021, 3, 20, 12, 45, 30, 500),
+        { timezone: 'UTC' },
+      ),
+    ).toBe('P1Y2M5DT2H15M30.5S');
+  });
+
+  it('formats date part only (no T)', () => {
+    expect(
+      formatPeriodISO(utc(2020, 1, 1), utc(2021, 3, 20), { timezone: 'UTC' }),
+    ).toBe('P1Y2M19D');
+  });
+
+  it('formats time part only', () => {
+    expect(
+      formatPeriodISO(utc(2020, 1, 1, 0, 0, 0), utc(2020, 1, 1, 1, 30, 45), {
+        timezone: 'UTC',
+      }),
+    ).toBe('PT1H30M45S');
+  });
+
+  it('formats fractional seconds with trailing zero trimmed', () => {
+    expect(
+      formatPeriodISO(
+        utc(2020, 1, 1, 0, 0, 0, 0),
+        utc(2020, 1, 1, 0, 0, 0, 100),
+        { timezone: 'UTC' },
+      ),
+    ).toBe('PT0.1S');
+  });
+
+  it('omits zero elements in the middle', () => {
+    // 1Y 0M 5D
+    expect(
+      formatPeriodISO(utc(2020, 3, 15), utc(2021, 3, 20), { timezone: 'UTC' }),
+    ).toBe('P1Y5D');
+  });
+
+  it('throws when start is after end', () => {
+    expect(() => formatPeriodISO(utc(2021, 1, 1), utc(2020, 1, 1))).toThrow(
+      RangeError,
+    );
+  });
+
+  it('throws on invalid date', () => {
+    expect(() => formatPeriodISO(NaN, utc(2020, 1, 1))).toThrow(RangeError);
   });
 });

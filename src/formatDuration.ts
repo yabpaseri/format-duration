@@ -76,3 +76,48 @@ export function formatDuration(
     trimTrailingZeros: options?.trimTrailingZeros,
   });
 }
+
+/**
+ * Format a duration in milliseconds as an ISO 8601 duration string.
+ *
+ * Output uses days and smaller units: `PnDTnHnMn.nnnS`.
+ * Zero elements are omitted. A zero duration returns `"PT0S"`.
+ * Fractional seconds have trailing zeros trimmed.
+ *
+ * @param durationMillis - Duration in milliseconds (must be >= 0)
+ * @returns ISO 8601 duration string
+ * @throws {RangeError} If durationMillis is negative, NaN, or Infinity
+ */
+export function formatDurationISO(durationMillis: number): string {
+  if (!Number.isFinite(durationMillis) || durationMillis < 0) {
+    throw new RangeError('durationMillis must be a finite number >= 0');
+  }
+
+  let remaining = Math.floor(durationMillis);
+
+  const days = Math.floor(remaining / MS_PER_DAY);
+  remaining -= days * MS_PER_DAY;
+  const hours = Math.floor(remaining / MS_PER_HOUR);
+  remaining -= hours * MS_PER_HOUR;
+  const minutes = Math.floor(remaining / MS_PER_MINUTE);
+  remaining -= minutes * MS_PER_MINUTE;
+  const seconds = Math.floor(remaining / MS_PER_SECOND);
+  const milliseconds = remaining - seconds * MS_PER_SECOND;
+
+  let datePart = '';
+  if (days > 0) datePart += `${days}D`;
+
+  let timePart = '';
+  if (hours > 0) timePart += `${hours}H`;
+  if (minutes > 0) timePart += `${minutes}M`;
+  if (milliseconds > 0) {
+    const frac = String(milliseconds).padStart(3, '0').replace(/0+$/, '');
+    timePart += `${seconds}.${frac}S`;
+  } else if (seconds > 0) {
+    timePart += `${seconds}S`;
+  }
+
+  if (datePart === '' && timePart === '') return 'PT0S';
+
+  return `P${datePart}${timePart.length > 0 ? 'T' : ''}${timePart}`;
+}

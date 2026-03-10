@@ -1,2 +1,11 @@
-export { formatDuration, type FormatDurationOptions } from './formatDuration';
-export { formatPeriod, type FormatPeriodOptions } from './formatPeriod';
+export {
+  formatDuration,
+  formatDurationISO,
+  type FormatDurationOptions,
+} from './formatDuration';
+export {
+  formatPeriod,
+  formatPeriodISO,
+  type FormatPeriodISOOptions,
+  type FormatPeriodOptions,
+} from './formatPeriod';

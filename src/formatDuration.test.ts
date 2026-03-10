@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDuration } from './formatDuration';
+import { formatDuration, formatDurationISO } from './formatDuration';
 
 describe('formatDuration', () => {
   // --- Basic conversions ---
@@ -281,5 +281,72 @@ describe('formatDuration', () => {
         trimTrailingZeros: true,
       }),
     ).toBe('');
+  });
+});
+
+describe('formatDurationISO', () => {
+  it('formats zero as PT0S', () => {
+    expect(formatDurationISO(0)).toBe('PT0S');
+  });
+
+  it('formats days only', () => {
+    expect(formatDurationISO(2 * 86_400_000)).toBe('P2D');
+  });
+
+  it('formats hours only', () => {
+    expect(formatDurationISO(3_600_000)).toBe('PT1H');
+  });
+
+  it('formats minutes only', () => {
+    expect(formatDurationISO(60_000)).toBe('PT1M');
+  });
+
+  it('formats seconds only', () => {
+    expect(formatDurationISO(5_000)).toBe('PT5S');
+  });
+
+  it('formats milliseconds as fractional seconds', () => {
+    expect(formatDurationISO(1_500)).toBe('PT1.5S');
+  });
+
+  it('formats milliseconds with trailing zero trimmed', () => {
+    expect(formatDurationISO(1_100)).toBe('PT1.1S');
+  });
+
+  it('formats sub-second milliseconds', () => {
+    expect(formatDurationISO(999)).toBe('PT0.999S');
+  });
+
+  it('formats full breakdown', () => {
+    // 1d 2h 3m 4s 5ms
+    const ms = 86_400_000 + 2 * 3_600_000 + 3 * 60_000 + 4_000 + 5;
+    expect(formatDurationISO(ms)).toBe('P1DT2H3M4.005S');
+  });
+
+  it('formats days and time', () => {
+    // 1d 1h
+    expect(formatDurationISO(86_400_000 + 3_600_000)).toBe('P1DT1H');
+  });
+
+  it('formats large values', () => {
+    // 1000 days
+    expect(formatDurationISO(1000 * 86_400_000)).toBe('P1000D');
+  });
+
+  it('omits zero elements in the middle', () => {
+    // 1d 0h 5m
+    expect(formatDurationISO(86_400_000 + 5 * 60_000)).toBe('P1DT5M');
+  });
+
+  it('throws on negative', () => {
+    expect(() => formatDurationISO(-1)).toThrow(RangeError);
+  });
+
+  it('throws on NaN', () => {
+    expect(() => formatDurationISO(NaN)).toThrow(RangeError);
+  });
+
+  it('throws on Infinity', () => {
+    expect(() => formatDurationISO(Infinity)).toThrow(RangeError);
   });
 });
