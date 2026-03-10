@@ -2,6 +2,11 @@
 
 [日本語](README.ja.md)
 
+[![npm version](https://img.shields.io/npm/v/@yabpaseri/format-duration)](https://www.npmjs.com/package/@yabpaseri/format-duration)
+[![license](https://img.shields.io/npm/l/@yabpaseri/format-duration)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![bundle size](https://img.shields.io/bundlephobia/minzip/@yabpaseri/format-duration)](https://bundlephobia.com/package/@yabpaseri/format-duration)
+
 A pattern-based duration formatter. Combine `y`, `M`, `d`, `H`, `m`, `s`, `S` tokens with literal text to convert durations into any string format you need.
 
 > The pattern syntax is inspired by Apache Commons Lang's [DurationFormatUtils](https://commons.apache.org/proper/commons-lang/javadocs/api-release/org/apache/commons/lang3/time/DurationFormatUtils.html).

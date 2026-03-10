@@ -2,6 +2,11 @@
 
 [English](README.md)
 
+[![npm version](https://img.shields.io/npm/v/@yabpaseri/format-duration)](https://www.npmjs.com/package/@yabpaseri/format-duration)
+[![license](https://img.shields.io/npm/l/@yabpaseri/format-duration)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![bundle size](https://img.shields.io/bundlephobia/minzip/@yabpaseri/format-duration)](https://bundlephobia.com/package/@yabpaseri/format-duration)
+
 パターンベースの duration フォーマッターです。`y`, `M`, `d`, `H`, `m`, `s`, `S` トークンとリテラルテキストを組み合わせて、自由な形式で duration を文字列に変換できます。
 
 > パターン構文は Apache Commons Lang の [DurationFormatUtils](https://commons.apache.org/proper/commons-lang/javadocs/api-release/org/apache/commons/lang3/time/DurationFormatUtils.html) を参考にしています。
