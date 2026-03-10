@@ -1,6 +1,6 @@
 {
   "name": "@yabpaseri/format-duration",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Pattern-based duration formatter for JavaScript/TypeScript with y/M/d/H/m/s/S tokens",
   "type": "module",
   "exports": {
